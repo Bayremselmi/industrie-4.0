@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fuba · Inspection PCB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#051a15;--mask:#0b2f25;--mask2:#10402f;--cu:#b87333;--au:#e5c15d;--silk:#e9efe5;--dim:#8fb3a2;--ok:#3ee08f;--nok:#ff5148;--head:'Chakra Petch',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;color:var(--silk);font:15px/1.5 var(--head);background:radial-gradient(circle,rgba(229,193,93,.12) 1.3px,transparent 1.8px) 0 0/30px 30px,linear-gradient(180deg,#072a21,var(--bg)) fixed;min-height:100vh}
+.mono,td,.bar,li{font-family:var(--mono);font-size:13px}.dim{color:var(--dim)}
+.wrap{max-width:1300px;margin:0 auto;padding:20px}
+header{display:flex;align-items:center;gap:16px;padding:6px 0 18px;border-bottom:2px solid var(--cu);margin-bottom:20px;position:relative}
+header::after{content:"";position:absolute;right:0;bottom:-7px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#04120e 35%,var(--au) 40%)}
+header h1{font:700 26px var(--head);margin:0;letter-spacing:.03em}header p{margin:0}
+.chip{margin-left:auto;display:flex;gap:8px;align-items:center;border:1px solid var(--cu);border-radius:20px;padding:5px 12px}
+#mled{width:10px;height:10px;border-radius:50%;background:var(--nok)}#mled[data-s=OK]{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
+.panel{position:relative;background:linear-gradient(180deg,var(--mask2),var(--mask));border:1px solid rgba(184,115,51,.65);border-radius:8px;padding:20px 18px 16px}
+.panel::before,.panel::after{content:"";position:absolute;top:7px;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle,#04120e 38%,var(--au) 44%,transparent 72%)}
+.panel::before{left:8px}.panel::after{right:8px}
+h2{font:600 17px var(--head);margin:0 0 14px;padding-bottom:8px;border-bottom:2px solid var(--cu)}
+.view{position:relative;aspect-ratio:16/9;background:#02100c;border-radius:4px;overflow:hidden;display:grid;place-items:center}
+.view img{width:100%;height:100%;object-fit:contain}
+.fid{position:absolute;width:24px;height:24px;border:2px solid var(--au);opacity:.85;pointer-events:none}
+.fid.a{top:8px;left:8px;border-right:0;border-bottom:0}.fid.b{top:8px;right:8px;border-left:0;border-bottom:0}.fid.c{bottom:8px;left:8px;border-right:0;border-top:0}.fid.d{bottom:8px;right:8px;border-left:0;border-top:0}
+#empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--dim);padding:30px}
+.view.drag{outline:2px dashed var(--au)}
+.bar2{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.btn{font:600 14px var(--head);padding:9px 15px;border-radius:5px;border:1px solid var(--cu);background:transparent;color:var(--silk);cursor:pointer;display:inline-block}
+.btn:hover{background:rgba(184,115,51,.25)}.btn.pri{background:var(--au);border-color:var(--au);color:#0a1f18}.btn.pri:hover{background:#f0d37a}
+.btn:focus-visible,select:focus-visible,input:focus-visible+.btn{outline:2px solid var(--au);outline-offset:2px}
+select{font:14px var(--head);background:#06201a;color:var(--silk);border:1px solid var(--cu);border-radius:5px;padding:8px}
+input[type=file]{position:absolute;opacity:0;width:0;height:0}
+#msg{color:var(--au);min-height:20px;margin-top:8px}
+.vrow{display:flex;gap:16px;align-items:center}
+.led{width:48px;height:48px;border-radius:50%;background:#2a4a40;box-shadow:inset 0 -4px 8px rgba(0,0,0,.45);flex:none}
+#verdict[data-s=OK] .led{background:var(--ok);box-shadow:0 0 24px var(--ok)}
+#verdict[data-s=NOK] .led{background:var(--nok);box-shadow:0 0 24px var(--nok);animation:p .9s infinite alternate}
+@keyframes p{to{box-shadow:0 0 6px var(--nok)}}
+.word{font:700 58px/1 var(--head)}#verdict[data-s=OK] .word{color:var(--ok)}#verdict[data-s=NOK] .word{color:var(--nok)}
+#vlist{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+#vlist li{display:flex;justify-content:space-between;border-left:3px solid var(--nok);background:rgba(255,81,72,.1);padding:6px 10px;border-radius:3px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stats div{border:1px solid rgba(184,115,51,.5);border-radius:5px;padding:8px 10px}
+.stats b{display:block;font:700 28px var(--head)}.stats span{color:var(--dim);font-size:13px}
+.bar{display:grid;grid-template-columns:150px 1fr 34px;gap:10px;align-items:center;margin-top:8px}
+.bar i{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--cu) var(--w),rgba(255,255,255,.08) 0)}.bar b{text-align:right;font-weight:500}
+table{width:100%;border-collapse:collapse}th{font:600 13px var(--head);text-align:left;color:var(--dim);padding:6px}
+td{padding:6px;border-top:1px solid rgba(184,115,51,.3);vertical-align:middle}tr[data-n]{cursor:pointer}tr[data-n]:hover{background:rgba(229,193,93,.08)}
+td img{width:56px;height:36px;object-fit:cover;border-radius:3px;display:block}
+.tag{padding:2px 9px;border-radius:10px;font-weight:500}.tag.OK{background:rgba(62,224,143,.18);color:var(--ok)}.tag.NOK{background:rgba(255,81,72,.18);color:var(--nok)}
+.scroll{max-height:340px;overflow:auto}
+label.row{display:flex;gap:12px;align-items:center;margin:10px 0}input[type=range]{flex:1;accent-color:var(--au)}
+#chart{width:100%;height:210px;display:block;margin-top:10px;background:#02100c;border-radius:4px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px}.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);margin-right:6px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.word{font-size:44px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><div class="wrap">
+<header><h1>Fuba · Inspection PCB</h1><p class="dim">Contrôle visuel avant assemblage</p>
+<div class="chip"><span id="mled"></span><span id="mstat" class="mono">Chargement…</span></div></header>
+
+<div class="grid">
+<section class="panel"><h2>Carte sous inspection</h2>
+<div class="view" id="view">
+<img id="stream" alt="Flux caméra" hidden><img id="shot" alt="Image analysée" hidden>
+<div id="empty"><div>Démarrez la caméra ou déposez une photo de carte ici.</div></div>
+<i class="fid a"></i><i class="fid b"></i><i class="fid c"></i><i class="fid d"></i></div>
+<div class="bar2">
+<button class="btn pri" id="camBtn">Démarrer la caméra</button>
+<select id="camIdx" aria-label="Caméra"><option value="0">Caméra 0</option><option value="1">Caméra 1</option><option value="2">Caméra 2</option></select>
+<button class="btn" id="capBtn">Enregistrer la capture</button>
+<input type="file" id="imgIn" accept="image/*"><label class="btn" for="imgIn">Analyser une image</label>
+<button class="btn" id="backBtn" hidden>Retour caméra</button></div>
+<div id="msg" class="mono"></div></section>
+
+<div style="display:grid;gap:18px;align-content:start">
+<section class="panel" id="verdict" data-s="idle"><h2>Verdict</h2>
+<div class="vrow"><span class="led"></span><div><div class="word" id="vword">En attente</div><div id="vsub" class="dim">Démarrez la caméra ou analysez une image</div></div></div>
+<ul id="vlist"></ul><div class="dim mono" id="vfps" style="margin-top:10px"></div></section>
+<section class="panel"><h2>Production</h2>
+<div class="stats"><div><b id="nTot">0</b><span>Inspectées</span></div><div><b id="nOk" style="color:var(--ok)">0</b><span>OK</span></div><div><b id="nNok" style="color:var(--nok)">0</b><span>NOK</span></div><div><b id="nRate">0%</b><span>Taux de défauts</span></div></div>
+<div id="bars" style="margin-top:12px"></div></section></div></div>
+
+<div class="grid">
+<section class="panel"><h2>Historique</h2><div class="scroll"><table><thead><tr><th></th><th>Heure</th><th>Source</th><th>Résultat</th><th>Défauts</th></tr></thead><tbody id="hist"></tbody></table></div>
+<div class="bar2"><button class="btn" id="resetBtn">Effacer l'historique</button></div></section>
+<div style="display:grid;gap:18px;align-content:start">
+<section class="panel"><h2>Modèle</h2>
+<label class="row">Seuil de confiance <input type="range" id="conf" min="5" max="95" value="25"><b id="confV" class="mono">0.25</b></label>
+<div class="bar2"><input type="file" id="ptIn" accept=".pt"><label class="btn" for="ptIn">Charger un best.pt</label><span class="dim mono">ou copiez-le dans models/best.pt</span></div></section>
+<section class="panel"><h2>Entraînement Colab</h2>
+<p class="dim" style="margin:0 0 10px">Chargez <span class="mono">runs/detect/train/results.csv</span> téléchargé depuis Colab.</p>
+<input type="file" id="csvIn" accept=".csv"><label class="btn" for="csvIn">Charger results.csv</label>
+<canvas id="chart"></canvas><div class="legend mono" id="legend"></div></section></div></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const NAMES={falsecopper:"Cuivre parasite (false copper)",missinghole:"Trou manquant",mousebite:"Mouse bite",opencircuit:"Piste coupée (open circuit)",pinhole:"Pinhole (micro-trou)",scratch:"Rayure (scratch)",shortcircuit:"Court-circuit",spur:"Spur (excroissance de cuivre)"};
+const nice=c=>NAMES[c.toLowerCase().replace(/[^a-z]/g,"")]||c.replace(/_/g," ");
+async function api(u,o){const r=await fetch(u,o),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.statusText);return j}
+const post=(u,b)=>api(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});
+const msg=t=>{$("#msg").textContent=t||""};
+let mode="cam",camOn=false,H=[];
+function setView(m,src){mode=m;$("#stream").hidden=!(m==="cam"&&camOn);$("#shot").hidden=m!=="img";$("#empty").hidden=!(m==="cam"&&!camOn);$("#backBtn").hidden=m!=="img";if(m==="img")$("#shot").src=src}
+function verdict(s,d,sub){const n=d.length;$("#verdict").dataset.s=s;
+$("#vword").textContent={OK:"OK",NOK:"NOK",nomodel:"Sans modèle"}[s]||"En attente";
+$("#vsub").textContent=sub||{OK:"Aucun défaut détecté",NOK:n+(n>1?" défauts détectés":" défaut détecté"),idle:"Démarrez la caméra ou analysez une image",nomodel:"Ajoutez best.pt dans models/"}[s];
+$("#vlist").innerHTML=d.map(x=>`<li><b>${nice(x.cls)}</b><span>${Math.round(x.conf*100)}%</span></li>`).join("")}
+async function poll(){try{const s=await api("/api/status");camOn=s.cam_on;
+$("#camBtn").textContent=camOn?"Arrêter la caméra":"Démarrer la caméra";
+$("#mstat").textContent=s.model?"Modèle chargé · "+s.classes.length+" classes":"Aucun modèle (models/best.pt)";$("#mled").dataset.s=s.model?"OK":"NOK";
+if(camOn&&!$("#stream").getAttribute("src"))$("#stream").src="/video_feed?"+Date.now();
+if(s.error)msg(s.error);setView(mode,$("#shot").src);
+if(mode==="cam"){verdict(s.status,s.dets);$("#vfps").textContent=camOn?s.fps+" img/s":""}}catch(e){}setTimeout(poll,400)}
+async function refresh(){const s=await api("/api/stats");H=s.history;
+$("#nTot").textContent=s.total;$("#nOk").textContent=s.ok;$("#nNok").textContent=s.nok;$("#nRate").textContent=s.rate+"%";
+const mx=Math.max(1,...Object.values(s.by_class));
+$("#bars").innerHTML=Object.entries(s.by_class).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar"><span>${nice(k)}</span><i style="--w:${v/mx*100}%"></i><b>${v}</b></div>`).join("")||'<p class="dim" style="margin:0">Aucun défaut enregistré.</p>';
+$("#hist").innerHTML=H.map((h,i)=>`<tr data-n="${i}"><td><img loading="lazy" src="/captures/${h.image}" alt=""></td><td>${h.time.slice(5)}</td><td>${h.source}</td><td><span class="tag ${h.status}">${h.status}</span></td><td>${[...new Set(h.defects.map(d=>nice(d.cls)))].join(", ")||"-"}</td></tr>`).join("")||'<tr><td colspan="5" class="dim">Aucune inspection enregistrée.</td></tr>'}
+$("#hist").onclick=e=>{const r=e.target.closest("tr[data-n]");if(!r)return;const h=H[r.dataset.n];setView("img","/captures/"+h.image);verdict(h.status,h.defects,"Historique · "+h.time)};
+$("#camBtn").onclick=async()=>{try{const on=!camOn;await post("/api/camera",{on,index:+$("#camIdx").value});msg("");mode="cam";camOn=on;
+if(on)$("#stream").src="/video_feed?"+Date.now();else $("#stream").removeAttribute("src");setView("cam")}catch(e){msg(e.message)}};
+$("#backBtn").onclick=()=>setView("cam");
+$("#capBtn").onclick=async()=>{try{const e=await post("/api/capture");msg("Capture enregistrée : "+e.status);refresh()}catch(x){msg(x.message)}};
+async function analyze(f){if(!f)return;const fd=new FormData();fd.append("file",f);
+try{const r=await api("/api/predict",{method:"POST",body:fd});setView("img","/captures/"+r.image);verdict(r.status,r.defects);msg("");refresh()}catch(x){msg(x.message)}}
+$("#imgIn").onchange=e=>{analyze(e.target.files[0]);e.target.value=""};
+const v=$("#view");v.ondragover=e=>{e.preventDefault();v.classList.add("drag")};v.ondragleave=()=>v.classList.remove("drag");
+v.ondrop=e=>{e.preventDefault();v.classList.remove("drag");analyze(e.dataTransfer.files[0])};
+$("#conf").oninput=e=>$("#confV").textContent=(e.target.value/100).toFixed(2);
+$("#conf").onchange=e=>post("/api/conf",{conf:e.target.value/100});
+$("#ptIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;const fd=new FormData();fd.append("file",f);
+try{await api("/api/model",{method:"POST",body:fd});msg("Modèle chargé")}catch(x){msg(x.message)}e.target.value=""};
+$("#resetBtn").onclick=async()=>{if(confirm("Effacer tout l'historique ?")){await post("/api/reset");refresh()}};
+$("#csvIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;const L=(await f.text()).trim().split(/\r?\n/),Hd=L[0].split(",").map(s=>s.trim()),R=L.slice(1).map(l=>l.split(",").map(Number));
+const col=n=>Hd.findIndex(h=>h.endsWith(n));
+const S=[["mAP50(B)","mAP50","#e5c15d"],["mAP50-95(B)","mAP50-95","#3ee08f"],["precision(B)","precision","#6cb7ff"],["recall(B)","recall","#e08a4a"]].map(([k,l,c])=>({l,c,i:col(k)})).filter(s=>s.i>=0);
+const c=$("#chart"),d=devicePixelRatio||1,w=c.width=c.clientWidth*d,h=c.height=c.clientHeight*d,x=c.getContext("2d");
+x.clearRect(0,0,w,h);x.strokeStyle="rgba(233,239,229,.12)";x.fillStyle="#8fb3a2";x.font=11*d+"px monospace";
+for(let i=0;i<=4;i++){const y=h-24*d-(h-34*d)*i/4;x.beginPath();x.moveTo(34*d,y);x.lineTo(w-8*d,y);x.stroke();x.fillText((i/4).toFixed(2),0,y+4*d)}
+S.forEach(s=>{x.strokeStyle=s.c;x.lineWidth=2*d;x.beginPath();R.forEach((r,j)=>{const px=34*d+(w-42*d)*j/Math.max(1,R.length-1),py=h-24*d-(h-34*d)*Math.min(1,Math.max(0,r[s.i]||0));j?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
+x.fillText("epochs : "+R.length,34*d,h-6*d);
+$("#legend").innerHTML=S.map(s=>`<span style="--c:${s.c}">${s.l} ${(R.at(-1)[s.i]||0).toFixed(3)}</span>`).join("");e.target.value=""};
+poll();refresh();
+</script></body></html>
